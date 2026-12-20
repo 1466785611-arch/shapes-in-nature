@@ -25,7 +25,7 @@ function homePhotos(){el('homeScene').innerHTML='<div class="home-season"><div c
 
 const words=[['spring','🌳','春天'],['fall','🍂','秋天'],['leaves','🍃','树叶'],['birds','🐦','鸟'],['corn','🌽','玉米'],['see','👀','看见']];
 const sentences=[{s:'See leaves in spring.',emoji:'🌱🍃',key:'leaves',season:'spring'},{s:'See leaves in fall.',emoji:'🍁🍂',key:'leaves',season:'fall'},{s:'See birds in spring.',emoji:'🌸🐣',key:'birds',season:'spring'},{s:'See birds in fall.',emoji:'🍂🐦',key:'birds',season:'fall'},{s:'See corn in spring.',emoji:'🌱🌽',key:'corn',season:'spring'},{s:'See corn in fall.',emoji:'🍁🌽',key:'corn',season:'fall'}];
-let mode='',items=[],i=0,score=0,locked=false,chosen=null,matched=0,buildPicked=[],buildPool=[];const el=x=>document.getElementById(x),mix=a=>[...a].sort(()=>Math.random()-.5);function show(x){['home','quiz','match','finish'].forEach(z=>el(z).classList.toggle('hide',z!==x))}let preferredVoice=null;
+let mode='',items=[],i=0,score=0,locked=false,chosen=null,matched=0,buildPicked=[],buildPool=[];const el=x=>document.getElementById(x),mix=a=>{const out=[...a];for(let i=out.length-1;i>0;i--){let j;if(window.crypto&&crypto.getRandomValues){const v=new Uint32Array(1);crypto.getRandomValues(v);j=v[0]%(i+1)}else{j=Math.floor(Math.random()*(i+1))}[out[i],out[j]]=[out[j],out[i]]}return out};function show(x){['home','quiz','match','finish'].forEach(z=>el(z).classList.toggle('hide',z!==x))}let preferredVoice=null;
 function selectEnglishVoice(){
   if(!('speechSynthesis' in window))return null;
   const voices=window.speechSynthesis.getVoices();
