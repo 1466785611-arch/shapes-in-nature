@@ -48,23 +48,36 @@ function refreshVoice(){preferredVoice=selectEnglishVoice()}
 if('speechSynthesis' in window){refreshVoice();
   window.speechSynthesis.addEventListener?.('voiceschanged',refreshVoice);
 }
+let currentUtterance=null;
+function audioNotice(msg){
+ let n=document.getElementById('audioNotice');
+ if(!n){n=document.createElement('div');n.id='audioNotice';n.setAttribute('role','status');n.style.cssText='position:fixed;bottom:12px;left:12px;right:12px;max-width:520px;margin:auto;z-index:9999;padding:12px 15px;border-radius:12px;background:#fff5d7;color:#654c22;box-shadow:0 3px 14px #0002;font-size:14px;line-height:1.5;display:none';document.body.appendChild(n)}
+ n.textContent=msg;n.style.display=msg?'block':'none';
+}
 function say(s){
-  try{
-    if(!('speechSynthesis' in window))return;
-    window.speechSynthesis.cancel();
-    const sentence=/\s/.test(s.trim());
-    const text=s.trim().replace(/\s+/g,' ')+(sentence&&!/[.!?]$/.test(s.trim())?'.':'');
-    const u=new SpeechSynthesisUtterance(text);
-    u.lang='en-GB';
-    const voice=preferredVoice||selectEnglishVoice();
-    if(voice)u.voice=voice;
-    u.rate=sentence?0.93:0.88;
-    u.pitch=1.0;
-    u.volume=1;
-    window.speechSynthesis.speak(u);
-  }catch(e){console.warn('Speech playback unavailable',e)}
-}function play(){if(!items[i])return;say(['look','listen'].includes(mode)?items[i][0]:items[i].s)}function home(){show('home');homePhotos()}function start(m){mode=m;if(m==='match'){startMatch();return}items=mix(['look','listen'].includes(m)?words:sentences);i=0;show('quiz');draw()}
-function draw(){locked=false;let w=items[i];el('count').textContent=`第 ${i+1} / 6 题`;el('progress').style.width=i/6*100+'%';el('feedback').textContent='';el('next').classList.add('hide');el('answers').classList.add('hide');el('sentenceOptions').classList.add('hide');el('buildArea').classList.add('hide');el('pic').className='picture'+(['sentpic','build','sentlisten'].includes(mode)?' sentence':'');el('label').textContent=({look:'LOOK & CHOOSE',listen:'LISTEN & CHOOSE',sentpic:'PICTURE TO SENTENCE',build:'BUILD A SENTENCE',sentlisten:'LISTEN TO A SENTENCE'})[mode];if(['look','listen'].includes(mode)){if(mode==='look')showPhoto(w[0]);else showEmoji('🔊');el('question').textContent=mode==='look'?'What is this? 这是什么？':'Listen and choose the word';let choices=mix([w,...mix(words.filter(x=>x!==w)).slice(0,3)]);renderOptions('answers',choices.map(x=>({text:x[0],right:x===w})));if(mode==='listen')setTimeout(play,300)}else if(mode==='sentpic'){showPhoto(sceneKey(w));el('question').textContent='Which sentence matches? 哪句最合适？';let wrong=mix(sentences.filter(x=>x!==w)).slice(0,2);renderOptions('sentenceOptions',mix([w,...wrong]).map(x=>({text:x.s,right:x===w})));}else if(mode==='sentlisten'){showEmoji('🎧');el('question').textContent='Listen. Choose the picture. 听句子选图片';let wrong=mix(sentences.filter(x=>x!==w)).slice(0,3);renderOptions('answers',mix([w,...wrong]).map(x=>({text:sceneKey(x),image:true,right:x===w})));setTimeout(play,300)}else{showPhoto(sceneKey(w));el('question').textContent='Make a sentence! 拼出正确句子';el('buildArea').classList.remove('hide');buildPool=mix(w.s.replace('.','').split(' ').map((text,k)=>({text,id:k})));buildPicked=[];renderBuild()}}
+ try{
+  if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){
+   audioNotice('当前微信浏览器不支持系统语音。请点击右上角 ···，选择“在浏览器打开”，然后点击 🔊 播放。');return;
+  }
+  const synth=window.speechSynthesis;
+  const sentence=/\\s/.test(s.trim());
+  const text=s.trim().replace(/\\s+/g,' ')+(sentence&&!/[.!?]$/.test(s.trim())?'.':'');
+  if(synth.paused)synth.resume();
+  synth.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='en-GB';
+  const voice=selectEnglishVoice();
+  if(voice)u.voice=voice;
+  u.rate=sentence?0.93:0.88;u.pitch=1;u.volume=1;
+  u.onstart=()=>audioNotice('');
+  u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')audioNotice('语音播放失败。请点击 🔊 再试一次；若在微信内，请用手机浏览器打开。')};
+  currentUtterance=u;
+  // iOS/WeChat may drop an utterance when cancel and speak run in one turn.
+  setTimeout(()=>{if(currentUtterance===u){synth.speak(u);if(synth.paused)synth.resume()}},70);
+ }catch(e){audioNotice('设备无法启动语音。请用 Safari 或 Chrome 打开游戏并点击 🔊。');console.warn(e)}
+}
+function play(){if(!items[i])return;say(['look','listen'].includes(mode)?items[i][0]:items[i].s)}function home(){show('home');homePhotos()}function start(m){mode=m;if(m==='match'){startMatch();return}items=mix(['look','listen'].includes(m)?words:sentences);i=0;show('quiz');draw()}
+function draw(){locked=false;let w=items[i];el('count').textContent=`第 ${i+1} / 6 题`;el('progress').style.width=i/6*100+'%';el('feedback').textContent='';el('next').classList.add('hide');el('answers').classList.add('hide');el('sentenceOptions').classList.add('hide');el('buildArea').classList.add('hide');el('pic').className='picture'+(['sentpic','build','sentlisten'].includes(mode)?' sentence':'');el('label').textContent=({look:'LOOK & CHOOSE',listen:'LISTEN & CHOOSE',sentpic:'PICTURE TO SENTENCE',build:'BUILD A SENTENCE',sentlisten:'LISTEN TO A SENTENCE'})[mode];if(['look','listen'].includes(mode)){if(mode==='look')showPhoto(w[0]);else showEmoji('🔊');el('question').textContent=mode==='look'?'What is this? 这是什么？':'Listen and choose the word';let choices=mix([w,...mix(words.filter(x=>x!==w)).slice(0,3)]);renderOptions('answers',choices.map(x=>({text:x[0],right:x===w})));if(mode==='listen')audioNotice('点击 🔊 播放单词，然后选择答案。')}else if(mode==='sentpic'){showPhoto(sceneKey(w));el('question').textContent='Which sentence matches? 哪句最合适？';let wrong=mix(sentences.filter(x=>x!==w)).slice(0,2);renderOptions('sentenceOptions',mix([w,...wrong]).map(x=>({text:x.s,right:x===w})));}else if(mode==='sentlisten'){showEmoji('🎧');el('question').textContent='Listen. Choose the picture. 听句子选图片';let wrong=mix(sentences.filter(x=>x!==w)).slice(0,3);renderOptions('answers',mix([w,...wrong]).map(x=>({text:sceneKey(x),image:true,right:x===w})));audioNotice('点击 🔊 播放句子，然后选择图片。')}else{showPhoto(sceneKey(w));el('question').textContent='Make a sentence! 拼出正确句子';el('buildArea').classList.remove('hide');buildPool=mix(w.s.replace('.','').split(' ').map((text,k)=>({text,id:k})));buildPicked=[];renderBuild()}}
 function renderOptions(id,opts){let area=el(id);area.classList.remove('hide');area.innerHTML='';opts.forEach(x=>{let b=document.createElement('button');if(x.image){b.classList.add('img-choice');b.innerHTML=photo(x.text)}else b.textContent=x.text;b.onclick=()=>choose(b,x.right,opts);area.appendChild(b)})}
 function choose(btn,ok,opts){if(locked)return;locked=true;if(ok)score++;el('stars').textContent='⭐ '+score;let area=btn.parentElement;[...area.children].forEach((b,j)=>{b.disabled=true;if(opts[j].right)b.classList.add('right')});if(!ok)btn.classList.add('wrong');el('feedback').textContent=ok?'🌟 Great job!':('💡 '+(['look','listen'].includes(mode)?items[i][0]:items[i].s));play();nextButton()}
 function renderBuild(){let slot=el('slot'),tokens=el('tokens');slot.innerHTML='';tokens.innerHTML='';if(!buildPicked.length)slot.textContent='Tap words below ↓';buildPicked.forEach((w,j)=>{let b=document.createElement('button');b.textContent=w.text;b.onclick=()=>{if(locked)return;buildPicked.splice(j,1);renderBuild()};slot.appendChild(b)});buildPool.forEach(w=>{let b=document.createElement('button');b.className='token';b.textContent=w.text;b.disabled=buildPicked.some(x=>x.id===w.id);b.onclick=()=>{if(locked)return;buildPicked.push(w);renderBuild()};tokens.appendChild(b)});el('checkBuild').disabled=buildPicked.length!==buildPool.length}
